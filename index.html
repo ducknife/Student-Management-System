@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <style>
+        .fade-in {
+            opacity: 0;
+        }
+        .student-card {
+            transform: scale(0.8);
+            opacity: 0;
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            max-width: 400px;
+            width: 90%;
+            margin: 1rem;
+            transform: scale(0.9);
+            opacity: 0;
+        }
+        @media (max-width: 640px) {
+            .modal-content {
+                max-width: 95%;
+                width: 95%;
+                margin: 0.5rem;
+            }
+        }
+        .modal-overlay.active .modal-content {
+            animation: modalShow 0.3s ease-out forwards;
+        }
+        @keyframes modalShow {
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen" style="font-family: 'Manrope', sans-serif;">
+    <!-- Modal Component -->
+    <div id="customModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="p-4 sm:p-6">
+                <div class="flex items-center mb-4">
+                    <div id="modalIcon" class="flex-shrink-0 w-12 h-12 rounded-full inline-flex items-center justify-center mr-4">
+                        <svg id="modalIconSvg" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <h3 id="modalTitle" class="text-base sm:text-lg font-semibold text-gray-900">Notification</h3>
+                    </div>
+                </div>
+                <p id="modalMessage" class="text-sm sm:text-base text-gray-600 mb-4 sm:mb-6 pl-16">Message content</p>
+                <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3">
+                    <button id="modalCancelBtn" class="w-full sm:w-auto px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium rounded-md transition text-sm" style="display: none;">
+                        Cancel
+                    </button>
+                    <button id="modalConfirmBtn" class="w-full sm:w-auto px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-medium rounded-md transition text-sm">
+                        OK
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Detail Modal -->
+    <div id="detailModal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6 border-b border-gray-200 pb-4">
+                    <h3 class="text-xl font-bold text-sky-600">Student Details</h3>
+                    <button onclick="closeDetailModal()" class="text-gray-400 hover:text-gray-600 transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="space-y-4">
+                    <div class="flex items-start">
+                        <div class="w-32 text-sm font-semibold text-gray-600">Student ID:</div>
+                        <div id="detailMaSV" class="flex-1 text-sm text-gray-900 font-medium"></div>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="w-32 text-sm font-semibold text-gray-600">Full Name:</div>
+                        <div id="detailHoTen" class="flex-1 text-sm text-gray-900"></div>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="w-32 text-sm font-semibold text-gray-600">Date of Birth:</div>
+                        <div id="detailNgaySinh" class="flex-1 text-sm text-gray-900"></div>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="w-32 text-sm font-semibold text-gray-600">Class:</div>
+                        <div id="detailLopHoc" class="flex-1 text-sm text-gray-900"></div>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="w-32 text-sm font-semibold text-gray-600">GPA Score:</div>
+                        <div id="detailGPA" class="flex-1"></div>
+                    </div>
+                </div>
+                <div class="flex gap-3 mt-6 pt-4 border-t border-gray-200">
+                    <button onclick="editFromDetail()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-medium py-2.5 px-4 rounded-md transition text-sm">
+                        Edit
+                    </button>
+                    <button onclick="deleteFromDetail()" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-medium py-2.5 px-4 rounded-md transition text-sm">
+                        Delete
+                    </button>
+                    <button onclick="closeDetailModal()" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-2.5 px-4 rounded-md transition text-sm">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigation -->
+    <nav class="bg-white border-b border-gray-200 shadow-sm">
+        <div class="px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl font-bold text-sky-600">Student Management System</h1>
+                    <p class="text-sm text-gray-500 mt-1">Manage student information</p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-right">
+                        <div class="text-sm font-semibold text-gray-700">Total Students</div>
+                        <div class="text-2xl font-bold text-sky-600" id="headerTotal">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-6 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Form nhập thông tin -->
+        <div class="lg:col-span-1">
+            <div class="bg-white rounded-lg shadow-md p-6 fade-in">
+                <div class="border-b border-gray-200 pb-3 mb-6">
+                    <h2 class="text-xl font-bold text-sky-600">Student Information</h2>
+                    <p class="text-sm text-gray-500 mt-1">Enter information to add or update</p>
+                </div>
+                <form id="studentForm" class="space-y-4">
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2 text-sm">Student ID</label>
+                        <input type="text" id="maSV" required 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-sky-600 focus:ring-1 focus:ring-sky-600 focus:outline-none transition text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2 text-sm">Full Name</label>
+                        <input type="text" id="hoTen" required 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-sky-600 focus:ring-1 focus:ring-sky-600 focus:outline-none transition text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2 text-sm">Date of Birth</label>
+                        <input type="date" id="ngaySinh" required 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-sky-600 focus:ring-1 focus:ring-sky-600 focus:outline-none transition text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2 text-sm">Class</label>
+                        <input type="text" id="lopHoc" required 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-sky-600 focus:ring-1 focus:ring-sky-600 focus:outline-none transition text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2 text-sm">GPA Score</label>
+                        <input type="number" id="gpa" step="0.01" min="0" max="4" required 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-sky-600 focus:ring-1 focus:ring-sky-600 focus:outline-none transition text-sm">
+                    </div>
+                    <div class="flex gap-3 pt-4">
+                        <button type="submit" id="submitBtn"
+                                class="flex-1 bg-sky-600 hover:bg-sky-700 text-white font-semibold py-2.5 px-4 rounded-md transition text-sm">
+                            Add Student
+                        </button>
+                        <button type="button" id="cancelBtn" style="display: none;"
+                                class="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-semibold py-2.5 px-4 rounded-md transition text-sm">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Danh sách sinh viên -->
+        <div class="lg:col-span-2">
+            <div class="bg-white rounded-lg shadow-md p-6 fade-in">
+                <div class="border-b border-gray-200 pb-3 mb-6">
+                    <h2 class="text-xl font-bold text-sky-600">Student List</h2>
+                    <p class="text-sm text-gray-500 mt-1">Manage and update information</p>
+                </div>
+            
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="bg-sky-600 text-white text-sm">
+                                <th class="px-4 py-3 text-left font-semibold">Student ID</th>
+                                <th class="px-4 py-3 text-left font-semibold">Full Name</th>
+                                <th class="px-4 py-3 text-left font-semibold">Date of Birth</th>
+                                <th class="px-4 py-3 text-left font-semibold">Class</th>
+                                <th class="px-4 py-3 text-left font-semibold">GPA</th>
+                                <th class="px-4 py-3 text-center font-semibold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentList">
+                            <tr>
+                                <td colspan="6" class="text-center py-12 text-gray-400 text-sm">
+                                    No data available. Please add a new student.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        </div>
+    </div>
+
+    <script>
+        // Modal Functions
+        function showModal(message, type = 'success', title = null) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('customModal');
+                const modalTitle = document.getElementById('modalTitle');
+                const modalMessage = document.getElementById('modalMessage');
+                const modalIcon = document.getElementById('modalIcon');
+                const modalIconSvg = document.getElementById('modalIconSvg');
+                const confirmBtn = document.getElementById('modalConfirmBtn');
+                const cancelBtn = document.getElementById('modalCancelBtn');
+                
+                // Reset
+                cancelBtn.style.display = 'none';
+                
+                // Set content
+                modalMessage.textContent = message;
+                modalTitle.textContent = title || (type === 'success' ? 'Success' : type === 'error' ? 'Error' : type === 'warning' ? 'Warning' : 'Confirmation');
+                
+                // Set icon and colors
+                if (type === 'success') {
+                    modalIcon.className = 'flex-shrink-0 w-12 h-12 rounded-full inline-flex items-center justify-center bg-green-100 mr-4';
+                    modalIconSvg.className = 'w-6 h-6 text-green-600';
+                    modalIconSvg.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>';
+                } else if (type === 'error') {
+                    modalIcon.className = 'flex-shrink-0 w-12 h-12 rounded-full inline-flex items-center justify-center bg-red-100 mr-4';
+                    modalIconSvg.className = 'w-6 h-6 text-red-600';
+                    modalIconSvg.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>';
+                } else if (type === 'warning') {
+                    modalIcon.className = 'flex-shrink-0 w-12 h-12 rounded-full inline-flex items-center justify-center bg-yellow-100 mr-4';
+                    modalIconSvg.className = 'w-6 h-6 text-yellow-600';
+                    modalIconSvg.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>';
+                }
+                
+                // Show modal
+                modal.classList.add('active');
+                
+                // Handle confirm
+                const handleConfirm = () => {
+                    modal.classList.remove('active');
+                    confirmBtn.removeEventListener('click', handleConfirm);
+                    resolve(true);
+                };
+                
+                confirmBtn.addEventListener('click', handleConfirm);
+            });
+        }
+        
+        function showConfirmModal(message, title = 'Confirmation') {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('customModal');
+                const modalTitle = document.getElementById('modalTitle');
+                const modalMessage = document.getElementById('modalMessage');
+                const modalIcon = document.getElementById('modalIcon');
+                const modalIconSvg = document.getElementById('modalIconSvg');
+                const confirmBtn = document.getElementById('modalConfirmBtn');
+                const cancelBtn = document.getElementById('modalCancelBtn');
+                
+                // Set content
+                modalMessage.textContent = message;
+                modalTitle.textContent = title;
+                
+                // Set icon
+                modalIcon.className = 'flex-shrink-0 w-12 h-12 rounded-full inline-flex items-center justify-center bg-sky-100 mr-4';
+                modalIconSvg.className = 'w-6 h-6 text-sky-600';
+                modalIconSvg.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>';
+                
+                // Show cancel button
+                cancelBtn.style.display = 'block';
+                
+                // Show modal
+                modal.classList.add('active');
+                
+                // Handle buttons
+                const handleConfirm = () => {
+                    modal.classList.remove('active');
+                    confirmBtn.removeEventListener('click', handleConfirm);
+                    cancelBtn.removeEventListener('click', handleCancel);
+                    resolve(true);
+                };
+                
+                const handleCancel = () => {
+                    modal.classList.remove('active');
+                    confirmBtn.removeEventListener('click', handleConfirm);
+                    cancelBtn.removeEventListener('click', handleCancel);
+                    resolve(false);
+                };
+                
+                confirmBtn.addEventListener('click', handleConfirm);
+                cancelBtn.addEventListener('click', handleCancel);
+            });
+        }
+
+        // Class SinhVien
+        class SinhVien {
+            constructor(maSV, hoTen, ngaySinh, lopHoc, gpa) {
+                this.maSV = maSV;
+                this.hoTen = hoTen;
+                this.ngaySinh = ngaySinh;
+                this.lopHoc = lopHoc;
+                this.gpa = parseFloat(gpa);
+            }
+
+            capNhatThongTin(hoTen, ngaySinh, lopHoc, gpa) {
+                this.hoTen = hoTen;
+                this.ngaySinh = ngaySinh;
+                this.lopHoc = lopHoc;
+                this.gpa = parseFloat(gpa);
+            }
+
+            layThongTin() {
+                return {
+                    maSV: this.maSV,
+                    hoTen: this.hoTen,
+                    ngaySinh: this.ngaySinh,
+                    lopHoc: this.lopHoc,
+                    gpa: this.gpa
+                };
+            }
+        }
+
+        // Quản lý sinh viên
+        class QuanLySinhVien {
+            constructor() {
+                this.danhSachSV = this.loadFromLocalStorage();
+                this.editingId = null;
+                this.originalMaSV = null;
+            }
+
+            loadFromLocalStorage() {
+                const data = localStorage.getItem('danhSachSinhVien');
+                if (data) {
+                    const parsed = JSON.parse(data);
+                    return parsed.map(sv => new SinhVien(sv.maSV, sv.hoTen, sv.ngaySinh, sv.lopHoc, sv.gpa));
+                }
+                return [];
+            }
+
+            saveToLocalStorage() {
+                localStorage.setItem('danhSachSinhVien', JSON.stringify(this.danhSachSV));
+            }
+
+            async themSinhVien(sv) {
+                if (this.danhSachSV.find(s => s.maSV === sv.maSV)) {
+                    await showModal('Student ID already exists in the system.', 'error');
+                    return false;
+                }
+                this.danhSachSV.push(sv);
+                this.saveToLocalStorage();
+                return true;
+            }
+
+            capNhatSinhVien(maSV, hoTen, ngaySinh, lopHoc, gpa, originalMaSV = null) {
+                // Nếu đổi mã SV, kiểm tra mã mới có trùng không
+                if (originalMaSV && maSV !== originalMaSV) {
+                    const exists = this.danhSachSV.find(s => s.maSV === maSV);
+                    if (exists) {
+                        return 'duplicate';
+                    }
+                }
+                
+                const sv = this.danhSachSV.find(s => s.maSV === (originalMaSV || maSV));
+                if (sv) {
+                    sv.maSV = maSV;
+                    sv.capNhatThongTin(hoTen, ngaySinh, lopHoc, gpa);
+                    this.saveToLocalStorage();
+                    return true;
+                }
+                return false;
+            }
+
+            xoaSinhVien(maSV) {
+                const index = this.danhSachSV.findIndex(s => s.maSV === maSV);
+                if (index !== -1) {
+                    this.danhSachSV.splice(index, 1);
+                    this.saveToLocalStorage();
+                    return true;
+                }
+                return false;
+            }
+
+            layDanhSach() {
+                return this.danhSachSV;
+            }
+        }
+
+        // Khởi tạo
+        const quanLy = new QuanLySinhVien();
+        const form = document.getElementById('studentForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+
+        // Animation khi load trang
+        anime({
+            targets: '.fade-in',
+            opacity: [0, 1],
+            translateY: [30, 0],
+            delay: anime.stagger(200),
+            duration: 1000,
+            easing: 'easeOutExpo'
+        });
+
+        // Hiển thị danh sách
+        function hienThiDanhSach() {
+            const tbody = document.getElementById('studentList');
+            const danhSach = quanLy.layDanhSach();
+            document.getElementById('headerTotal').textContent = danhSach.length;
+
+            if (danhSach.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="text-center py-8 text-gray-400">
+                            Chưa có sinh viên nào. Hãy thêm sinh viên mới!
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = danhSach.map(sv => {
+                const gpaColor = sv.gpa >= 3.5 ? 'text-green-600' : sv.gpa >= 2.5 ? 'text-yellow-600' : 'text-red-600';
+                const gpaBg = sv.gpa >= 3.5 ? 'bg-green-50' : sv.gpa >= 2.5 ? 'bg-yellow-50' : 'bg-red-50';
+                return `
+                    <tr class="border-b border-gray-200 hover:bg-sky-50 transition student-card text-sm cursor-pointer" onclick="showStudentDetail('${sv.maSV}')">
+                        <td class="px-4 py-3 font-semibold text-sky-600">${sv.maSV}</td>
+                        <td class="px-4 py-3 text-gray-700">${sv.hoTen}</td>
+                        <td class="px-4 py-3 text-gray-600">${new Date(sv.ngaySinh).toLocaleDateString('vi-VN')}</td>
+                        <td class="px-4 py-3 text-gray-600">${sv.lopHoc}</td>
+                        <td class="px-4 py-3"><span class="font-semibold ${gpaColor} ${gpaBg} px-2 py-1 rounded-md">${sv.gpa.toFixed(2)}</span></td>
+                        <td class="px-4 py-3" onclick="event.stopPropagation();">
+                            <div class="flex items-center justify-center gap-2">
+                                <button onclick="suaSinhVien('${sv.maSV}')" 
+                                        class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-md transition text-xs font-medium whitespace-nowrap">
+                                    Edit
+                                </button>
+                                <button onclick="xoaSinhVien('${sv.maSV}')" 
+                                        class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-md transition text-xs font-medium whitespace-nowrap">
+                                    Delete
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Animation cho các card sinh viên
+            anime({
+                targets: '.student-card',
+                scale: [0.8, 1],
+                opacity: [0, 1],
+                delay: anime.stagger(100),
+                duration: 800,
+                easing: 'easeOutElastic(1, .8)'
+            });
+        }
+
+        // Xử lý form submit
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const maSV = document.getElementById('maSV').value.trim();
+            const hoTen = document.getElementById('hoTen').value.trim();
+            const ngaySinh = document.getElementById('ngaySinh').value;
+            const lopHoc = document.getElementById('lopHoc').value.trim();
+            const gpa = document.getElementById('gpa').value;
+
+            if (quanLy.editingId) {
+                // Cập nhật
+                const result = quanLy.capNhatSinhVien(maSV, hoTen, ngaySinh, lopHoc, gpa, quanLy.originalMaSV);
+                if (result === 'duplicate') {
+                    await showModal('The new student ID already exists in the system.', 'error');
+                    return;
+                } else if (result) {
+                    anime({
+                        targets: '#studentForm',
+                        scale: [1, 1.05, 1],
+                        duration: 500,
+                        easing: 'easeInOutQuad'
+                    });
+                    await showModal('Student information updated successfully.', 'success');
+                    resetForm();
+                    hienThiDanhSach();
+                }
+            } else {
+                // Add new
+                const sv = new SinhVien(maSV, hoTen, ngaySinh, lopHoc, gpa);
+                if (await quanLy.themSinhVien(sv)) {
+                    anime({
+                        targets: '#studentForm',
+                        scale: [1, 1.05, 1],
+                        duration: 500,
+                        easing: 'easeInOutQuad'
+                    });
+                    await showModal('Student added successfully.', 'success');
+                    form.reset();
+                    hienThiDanhSach();
+                }
+            }
+        });
+
+        // Sửa sinh viên
+        function suaSinhVien(maSV) {
+            const sv = quanLy.layDanhSach().find(s => s.maSV === maSV);
+            if (sv) {
+                document.getElementById('maSV').value = sv.maSV;
+                document.getElementById('hoTen').value = sv.hoTen;
+                document.getElementById('ngaySinh').value = sv.ngaySinh;
+                document.getElementById('lopHoc').value = sv.lopHoc;
+                document.getElementById('gpa').value = sv.gpa;
+                
+                quanLy.editingId = maSV;
+                quanLy.originalMaSV = maSV; // Save original ID
+                submitBtn.textContent = 'Update Information';
+                submitBtn.classList.remove('bg-sky-600', 'hover:bg-sky-700');
+                submitBtn.classList.add('bg-green-600', 'hover:bg-green-700');
+                cancelBtn.style.display = 'block';
+                
+                // Scroll to form
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                
+                anime({
+                    targets: '#studentForm',
+                    backgroundColor: ['#ffffff', '#fef3c7', '#ffffff'],
+                    duration: 1500,
+                    easing: 'easeInOutQuad'
+                });
+            }
+        }
+
+        // Delete student
+        async function xoaSinhVien(maSV) {
+            const confirmed = await showConfirmModal('Are you sure you want to delete this student?', 'Confirm Deletion');
+            if (confirmed) {
+                if (quanLy.xoaSinhVien(maSV)) {
+                    anime({
+                        targets: `tr:has(td:contains("${maSV}"))`,
+                        opacity: [1, 0],
+                        translateX: [0, -50],
+                        duration: 500,
+                        easing: 'easeInQuad',
+                        complete: async () => {
+                            await showModal('Student deleted successfully.', 'success');
+                            hienThiDanhSach();
+                        }
+                    });
+                }
+            }
+        }
+
+        // Show student detail modal
+        let currentDetailMaSV = null;
+        function showStudentDetail(maSV) {
+            const sv = quanLy.layDanhSach().find(s => s.maSV === maSV);
+            if (sv) {
+                currentDetailMaSV = maSV;
+                document.getElementById('detailMaSV').textContent = sv.maSV;
+                document.getElementById('detailHoTen').textContent = sv.hoTen;
+                document.getElementById('detailNgaySinh').textContent = new Date(sv.ngaySinh).toLocaleDateString('en-US', { 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric' 
+                });
+                document.getElementById('detailLopHoc').textContent = sv.lopHoc;
+                
+                const gpaColor = sv.gpa >= 3.5 ? 'text-green-600' : sv.gpa >= 2.5 ? 'text-yellow-600' : 'text-red-600';
+                const gpaBg = sv.gpa >= 3.5 ? 'bg-green-50' : sv.gpa >= 2.5 ? 'bg-yellow-50' : 'bg-red-50';
+                document.getElementById('detailGPA').innerHTML = `<span class="font-semibold ${gpaColor} ${gpaBg} px-3 py-1 rounded-md text-base">${sv.gpa.toFixed(2)}</span>`;
+                
+                const modal = document.getElementById('detailModal');
+                modal.classList.add('active');
+            }
+        }
+
+        // Close detail modal
+        function closeDetailModal() {
+            const modal = document.getElementById('detailModal');
+            modal.classList.remove('active');
+            currentDetailMaSV = null;
+        }
+
+        // Edit from detail modal
+        function editFromDetail() {
+            if (currentDetailMaSV) {
+                closeDetailModal();
+                suaSinhVien(currentDetailMaSV);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        // Delete from detail modal
+        async function deleteFromDetail() {
+            if (currentDetailMaSV) {
+                const maSV = currentDetailMaSV;
+                closeDetailModal();
+                await xoaSinhVien(maSV);
+            }
+        }
+
+        // Reset form
+        function resetForm() {
+            form.reset();
+            quanLy.editingId = null;
+            quanLy.originalMaSV = null;
+            submitBtn.textContent = 'Add Student';
+            submitBtn.classList.remove('bg-green-600', 'hover:bg-green-700');
+            submitBtn.classList.add('bg-sky-600', 'hover:bg-sky-700');
+            cancelBtn.style.display = 'none';
+        }
+
+        // Nút hủy
+        cancelBtn.addEventListener('click', resetForm);
+
+        // Khởi tạo hiển thị
+        hienThiDanhSach();
+
+        // Make functions global
+        window.suaSinhVien = suaSinhVien;
+        window.xoaSinhVien = xoaSinhVien;
+        window.showStudentDetail = showStudentDetail;
+        window.closeDetailModal = closeDetailModal;
+        window.editFromDetail = editFromDetail;
+        window.deleteFromDetail = deleteFromDetail;
+    </script>
+</body>
+</html>
